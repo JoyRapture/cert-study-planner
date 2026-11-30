@@ -1,0 +1,53 @@
+{
+  "name": "CertPrep Studio · 자격증 스터디 플래너",
+  "short_name": "CertPrep",
+  "description": "ServiceNow CAD 및 모든 자격증 합격을 위한 스터디 플래너, 덤프 트래커, 2중 오답 노트 & 플래시카드 앱",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#032D42",
+  "theme_color": "#032D42",
+  "lang": "ko",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "대시보드 · 오늘의 미션",
+      "short_name": "대시보드",
+      "url": "./index.html#dashboard",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "오답 노트 · 2중 오답",
+      "short_name": "오답노트",
+      "url": "./index.html#wrongNotes",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "핵심 암기 플래시카드",
+      "short_name": "플래시카드",
+      "url": "./index.html#flashcards",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#032D42" />
+  <meta name="description" content="ServiceNow CAD 및 모든 자격증 합격을 위한 스터디 플래너, 덤프 트래커, 2중 오답 노트 & 플래시카드 앱" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CertPrep" />
+  <title>CertPrep Studio · 자격증 스터디 플래너 &amp; 오답 노트</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Desktop Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="주 메뉴">
+      <div class="sidebar-header">
+        <div class="brand-row">
+          <div class="brand-logo" aria-hidden="true">CP</div>
+          <div class="brand-text">
+            <span class="brand-name">CertPrep Studio</span>
+            <span class="brand-sub">자격증 합격 플래너</span>
+          </div>
+        </div>
+
+        <!-- Exam Switcher Card -->
+        <div class="exam-switcher" id="desktop-exam-switcher">
+          <button type="button" class="exam-switcher-btn" id="exam-switcher-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <div class="exam-switcher-meta">
+              <span class="exam-badge" id="sidebar-exam-badge">CAD</span>
+              <div class="exam-switcher-titles">
+                <strong id="sidebar-exam-title">ServiceNow CAD</strong>
+                <span id="sidebar-exam-dday">D-21</span>
+              </div>
+            </div>
+            <span class="exam-switcher-chevron" id="sidebar-chevron"></span>
+          </button>
+          <div class="exam-dropdown" id="exam-dropdown" role="listbox" hidden></div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-util-btn" data-action="open-reminder-modal" id="desktop-reminder-btn">
+          <span class="util-icon" data-icon="bell"></span>
+          <span style="flex:1;text-align:left;">매일 알람</span>
+          <span class="sync-pill synced" id="desktop-reminder-pill">07:00·19:00</span>
+        </button>
+        <button type="button" class="sidebar-util-btn sidebar-sync-btn" data-action="open-cloud-sync" id="desktop-sync-btn">
+          <span class="util-icon" data-icon="cloud"></span>
+          <span style="flex:1;text-align:left;">GitHub 동기화</span>
+          <span class="sync-pill disconnected" id="desktop-sync-pill">미연결</span>
+        </button>
+        <button type="button" class="sidebar-util-btn" data-action="open-install-modal" id="desktop-install-btn">
+          <span class="util-icon" data-icon="smartphone"></span>
+          <span id="desktop-install-label">앱으로 설치 (PC·모바일)</span>
+        </button>
+        <button type="button" class="sidebar-util-btn" data-action="open-exam-settings">
+          <span class="util-icon" data-icon="settings"></span>
+          <span>시험 설정 · 자격증 관리</span>
+        </button>
+        <button type="button" class="sidebar-util-btn" data-action="open-backup-modal">
+          <span class="util-icon" data-icon="backup"></span>
+          <span>JSON 백업 / 복원</span>
+        </button>
+        <button type="button" class="sidebar-util-btn" data-action="toggle-theme" id="desktop-theme-btn">
+          <span class="util-icon" data-icon="moon"></span>
+          <span id="desktop-theme-label">다크 모드</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Header -->
+    <header class="mobile-header">
+      <button type="button" class="mobile-exam-pill" data-action="open-exam-switcher-mobile" id="mobile-exam-pill">
+        <span class="exam-badge sm" id="mobile-exam-badge">CAD</span>
+        <span class="mobile-exam-title" id="mobile-exam-title">ServiceNow CAD</span>
+        <span class="mobile-exam-dday" id="mobile-exam-dday">D-21</span>
+      </button>
+      <div class="mobile-header-actions">
+        <button type="button" class="icon-btn" data-action="open-reminder-modal" id="mobile-reminder-btn" title="매일 알람 설정" aria-label="매일 알람 설정"></button>
+        <button type="button" class="icon-btn mobile-sync-btn" data-action="open-cloud-sync" id="mobile-sync-btn" title="GitHub 동기화" aria-label="GitHub 동기화"></button>
+        <button type="button" class="icon-btn" data-action="open-exam-settings" title="시험 설정" aria-label="시험 설정"></button>
+        <button type="button" class="icon-btn" data-action="open-backup-modal" title="JSON 백업" aria-label="JSON 백업"></button>
+        <button type="button" class="icon-btn" data-action="toggle-theme" id="mobile-theme-btn" title="테마 전환" aria-label="테마 전환"></button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-content" id="main-content">
+      <!-- Floating active timer pill (shown when timer running on another tab) -->
+      <div id="floating-timer-bar" class="floating-timer-bar" hidden></div>
+
+      <!-- Active View Container -->
+      <div id="view-root" class="view-root"></div>
+    </main>
+
+    <!-- Mobile Bottom Tab Bar -->
+    <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="하단 탭 메뉴"></nav>
+  </div>
+
+  <!-- Modal Root -->
+  <div id="modal-backdrop" class="modal-backdrop" hidden>
+    <div id="modal-dialog" class="modal-dialog" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- Scripts (works seamlessly via HTTP server or offline file://) -->
+  <script defer src="js/seedData.js"></script>
+  <script defer src="js/utils.js"></script>
+  <script defer src="js/store.js"></script>
+  <script defer src="js/cloudSync.js"></script>
+  <script defer src="js/reminder.js"></script>
+  <script defer src="js/udemyParser.js"></script>
+  <script defer src="js/podcast.js"></script>
+  <script defer src="js/timer.js"></script>
+  <script defer src="js/views/dashboard.js"></script>
+  <script defer src="js/views/schedule.js"></script>
+  <script defer src="js/views/dumps.js"></script>
+  <script defer src="js/views/wrongNotes.js"></script>
+  <script defer src="js/views/flashcards.js"></script>
+  <script defer src="js/views/podcast.js"></script>
+  <script defer src="js/modals.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+name: Daily Study Alarm (07:00 & 19:00 KST)
+
+on:
+  schedule:
+    # 07:00 KST = 22:00 UTC (previous day)
+    - cron: '0 22 * * *'
+    # 19:00 KST = 10:00 UTC
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+jobs:
+  send-alarm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch Private Gist & Send Push Notification
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          APP_URL: ${{ secrets.APP_URL }}
+        run: |
+          python3 - << 'EOF'
+          import json, os, urllib.request
+          from datetime import datetime, timezone, timedelta
+
+          KST = timezone(timedelta(hours=9))
+          now_kst = datetime.now(KST)
+          today_str = now_kst.strftime('%Y-%m-%d')
+          is_morning = now_kst.hour < 12
+
+          token = os.environ.get('GIST_TOKEN', '').strip()
+          ntfy_topic = os.environ.get('NTFY_TOPIC', '').strip()
+          webhook_url = os.environ.get('WEBHOOK_URL', '').strip()
+          app_url = os.environ.get('APP_URL', '').strip()
+
+          title = "CertPrep Studio · " + ("☀️ 오전 7시 워밍업 알람" if is_morning else "🌙 오후 7시 집중 공부 알람")
+          body = "오늘의 학습 미션과 오답 노트를 확인해 보세요!"
+
+          if token:
+              req = urllib.request.Request(
+                  "https://api.github.com/gists?per_page=100",
+                  headers={
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": f"Bearer {token}",
+                      "User-Agent": "CertPrep-Alarm-Bot"
+                  }
+              )
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  gists = json.loads(resp.read().decode('utf-8'))
+
+              target_gist = next((g for g in gists if 'certprep-studio-data.json' in g.get('files', {})), None)
+              if target_gist:
+                  g_req = urllib.request.Request(
+                      f"https://api.github.com/gists/{target_gist['id']}",
+                      headers={
+                          "Accept": "application/vnd.github+json",
+                          "Authorization": f"Bearer {token}",
+                          "User-Agent": "CertPrep-Alarm-Bot"
+                      }
+                  )
+                  with urllib.request.urlopen(g_req, timeout=20) as g_resp:
+                      g_data = json.loads(g_resp.read().decode('utf-8'))
+                  raw = g_data['files']['certprep-studio-data.json']['content']
+                  app_state = json.loads(raw)
+                  exams = app_state.get('exams', [])
+                  active_id = app_state.get('activeExamId')
+                  exam = next((e for e in exams if e.get('id') == active_id), exams[0] if exams else None)
+
+                  if exam:
+                      # Compute D-Day
+                      target_dt_str = exam.get('targetDateTime', '')
+                      d_label = ''
+                      try:
+                          tdt = datetime.fromisoformat(target_dt_str.replace('Z', '+00:00')).astimezone(KST)
+                          diff_days = (tdt.date() - now_kst.date()).days
+                          d_label = f"D-{diff_days}" if diff_days > 0 else ("D-Day" if diff_days == 0 else f"D+{abs(diff_days)}")
+                      except Exception:
+                          pass
+
+                      today_plan = next((d for d in exam.get('schedule', []) if d.get('date') == today_str), None)
+                      if today_plan and today_plan.get('isOffDay'):
+                          print(f"{today_str} is an off-day. Skipping alarm.")
+                          raise SystemExit(0)
+
+                      double_wrong = sum(1 for n in exam.get('wrongNotes', []) if (n.get('wrongCount') or 1) >= 2)
+                      badge = exam.get('badge') or exam.get('title', 'CERT')
+                      title = f"[{badge} {d_label}] " + ("☀️ 오전 7시 워밍업" if is_morning else "🌙 오후 7시 집중 공부")
+
+                      if today_plan and today_plan.get('tasks'):
+                          rem = [t['text'] for t in today_plan['tasks'] if not t.get('done')]
+                          if rem:
+                              lines = "\n".join(f"• {txt}" for txt in rem[:3])
+                              body = f"남은 미션 {len(rem)}건 · 2중 오답 {double_wrong}건\n{lines}"
+                          else:
+                              body = f"오늘 미션 완료! 🎉 2중 오답 {double_wrong}건 플래시카드로 가볍게 복습해 보세요."
+                      else:
+                          body = f"2중 오답 {double_wrong}건 · 오늘도 합격 목표를 향해 한 걸음!"
+
+          # 1) Send via ntfy.sh (iOS / Android / PC Browser Push - Free)
+          if ntfy_topic:
+              ntfy_headers = {
+                  "Title": title.encode('utf-8'),
+                  "Priority": "high",
+                  "Tags": "alarm_clock,books"
+              }
+              if app_url:
+                  ntfy_headers["Click"] = app_url
+              n_req = urllib.request.Request(
+                  f"https://ntfy.sh/{ntfy_topic}",
+                  data=body.encode('utf-8'),
+                  headers=ntfy_headers,
+                  method="POST"
+              )
+              with urllib.request.urlopen(n_req, timeout=20) as n_resp:
+                  print("ntfy push sent:", n_resp.status)
+
+          # 2) Optional Discord / Slack Webhook
+          if webhook_url:
+              msg = f"**{title}**\n{body}" + (f"\n{app_url}" if app_url else "")
+              w_req = urllib.request.Request(
+                  webhook_url,
+                  data=json.dumps({"content": msg, "text": msg}).encode('utf-8'),
+                  headers={"Content-Type": "application/json", "User-Agent": "CertPrep-Alarm-Bot"},
+                  method="POST"
+              )
+              with urllib.request.urlopen(w_req, timeout=20) as w_resp:
+                  print("webhook sent:", w_resp.status)
+
+          if not ntfy_topic and not webhook_url:
+              print("No NTFY_TOPIC or WEBHOOK_URL secret configured. Preview:", title, "|", body)
+          EOF

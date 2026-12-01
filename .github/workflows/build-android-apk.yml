@@ -1,0 +1,60 @@
+name: Build Android APK (CertPrep Studio)
+
+on:
+  push:
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/build-android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle 8.7 & Build Debug APK
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Assemble Android APK
+        working-directory: android-app
+        run: gradle assembleDebug --stacktrace
+
+      - name: Rename APK
+        run: |
+          cp android-app/app/build/outputs/apk/debug/app-debug.apk CertPrepStudio-Android.apk
+          ls -lh CertPrepStudio-Android.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CertPrepStudio-Android-APK
+          path: CertPrepStudio-Android.apk
+
+      - name: Publish GitHub Release with Direct APK Download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: CertPrep Studio Android App (.apk)
+          body: |
+            📱 **CertPrep Studio 안드로이드 네이티브 앱 (.apk)**
+            - Toss/Duolingo 스타일 네이티브 Jetpack Compose UI
+            - 좌우 스와이프 + 3D 뒤집기 플래시카드 (햅틱 진동 지원)
+            - 매일 오전 07:00 / 오후 19:00 안드로이드 네이티브 잠금화면 알람 (앱 종료 시에도 동작)
+            - 유데미(Udemy) 풀이 붙여넣기 자동 분석 + 11세트(604문항) 덤프 트래커 + 2중 오답 승격
+            - 취약점 분석 & 한국어 네이티브 TTS 오답 팟캐스트 (오프라인 재생)
+            - Windows 네이티브 앱(`CertPrepStudio.exe`)과 GitHub 비공개 Gist 실시간 동기화
+          files: CertPrepStudio-Android.apk
+          make_latest: true

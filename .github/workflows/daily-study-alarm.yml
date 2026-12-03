@@ -8,9 +8,12 @@ on:
     - cron: '0 10 * * *'
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   send-alarm:
     runs-on: ubuntu-latest
+    permissions: {}
     steps:
       - name: Fetch Private Gist & Send Push Notification
         env:
@@ -127,5 +130,5 @@ jobs:
                   print("webhook sent:", w_resp.status)
 
           if not ntfy_topic and not webhook_url:
-              print("No NTFY_TOPIC or WEBHOOK_URL secret configured. Preview:", title, "|", body)
+              print("No NTFY_TOPIC or WEBHOOK_URL secret configured; skipping push.")
           EOF

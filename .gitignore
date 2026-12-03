@@ -1,0 +1,33 @@
+# Build artifacts & binaries
+*.exe
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.obj
+*.pdb
+
+# Android / Gradle
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+android-app/*.jks
+android-app/*.keystore
+*.jks
+*.keystore
+
+# Local backups & user state
+certprep-*.json
+certprep-*-backup-*.json
+sync-config.json
+certprep-data.json
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.log

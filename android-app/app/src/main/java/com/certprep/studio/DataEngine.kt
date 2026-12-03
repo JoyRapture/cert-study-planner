@@ -38,7 +38,28 @@ class CertRepository(private val context: Context) {
         return try {
             if (dataFile.exists()) {
                 val parsed = gson.fromJson(dataFile.readText(Charsets.UTF_8), AppData::class.java)
-                if (parsed != null && parsed.exams.isNotEmpty()) parsed else AppData()
+                if (parsed != null && parsed.exams.isNotEmpty()) {
+                    val cad = parsed.exams.firstOrNull { it.id == "exam-servicenow-cad" }
+                    if (cad != null && cad.cadPlanVersion < 3) {
+                        val fresh = SeedData.createCadExam()
+                        val cleanedNotes = cad.wrongNotes.filterNot { it.source == "기본 필수 암기" }
+                        val upgradedExams = parsed.exams.map { ex ->
+                            if (ex.id == "exam-servicenow-cad") {
+                                ex.copy(
+                                    cadPlanVersion = 3,
+                                    startDate = fresh.startDate,
+                                    description = fresh.description,
+                                    weekTitles = fresh.weekTitles,
+                                    schedule = fresh.schedule,
+                                    wrongNotes = cleanedNotes
+                                )
+                            } else ex
+                        }
+                        saveLocal(parsed.copy(exams = upgradedExams), stampTime = true)
+                    } else {
+                        parsed
+                    }
+                } else AppData()
             } else {
                 AppData().also { saveLocal(it, stampTime = false) }
             }

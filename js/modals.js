@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  const { escapeHtml, generateId, generateScheduleRange, getTodayDateStr, icon, showToast } = global.CertUtils;
+  const { escapeHtml, safeUrl, generateId, generateScheduleRange, getTodayDateStr, icon, showToast } = global.CertUtils;
 
   const modalBackdrop = () => document.getElementById('modal-backdrop');
   const modalDialog = () => document.getElementById('modal-dialog');
@@ -669,7 +669,7 @@ Domain 4 · 통합 및 관리, 20</textarea>
                         GitHub 토큰 발급 페이지 열기 (gist 권한 자동 체크됨) ↗
                       </a>
                     </li>
-                    <li>Expiration(만료 기간)을 <strong>No expiration</strong>(또는 원하는 기간)으로 고르고 맨 아래 <strong>Generate token</strong> 클릭</li>
+                    <li>Expiration(만료 기간)은 보안을 위해 <strong>30일 또는 90일 등 짧은 기간</strong>으로 설정하고, 권한은 <strong><code>gist</code>만</strong> 최소 권한으로 유지한 뒤 <strong>Generate token</strong> 클릭</li>
                     <li>생성된 <code>ghp_...</code> 토큰을 복사해 아래에 붙여 넣고 <strong>연결 및 동기화 시작</strong> 클릭!</li>
                   </ol>
                 </div>
@@ -853,7 +853,7 @@ Domain 4 · 통합 및 관리, 20</textarea>
                       ${courses
                         .map(
                           (c, idx) => `
-                            <a href="${escapeHtml(c.url)}" target="_blank" rel="noopener" class="udemy-course-chip">
+                            <a href="${safeUrl(c.url)}" target="_blank" rel="noopener noreferrer" class="udemy-course-chip">
                               <span>🎓 강의 ${idx + 1}:</span>
                               <span>${escapeHtml(c.title)}</span>
                               <span>↗</span>

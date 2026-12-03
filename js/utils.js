@@ -20,6 +20,15 @@
       .replace(/'/g, '&#39;');
   }
 
+  function safeUrl(url) {
+    if (typeof url !== 'string') return '#';
+    const trimmed = url.trim();
+    if (/^https?:\/\//i.test(trimmed)) {
+      return escapeHtml(trimmed);
+    }
+    return '#';
+  }
+
   function formatRichText(str) {
     if (!str) return '';
     const escaped = escapeHtml(str);
@@ -248,6 +257,7 @@
   global.CertUtils = {
     generateId,
     escapeHtml,
+    safeUrl,
     formatRichText,
     getTodayDateStr,
     parseDateLocal,

@@ -1,9 +1,13 @@
 package com.certprep.studio
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.net.Uri
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -22,7 +26,7 @@ import java.util.concurrent.TimeUnit
 // ==================== LOCAL REPOSITORY + GITHUB GIST SYNC ====================
 class CertRepository(private val context: Context) {
     private val gson = Gson()
-    private val prefs = context.getSharedPreferences("certprep_sync_prefs", Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences = createEncryptedPrefs(context)
     private val dataFile = File(context.filesDir, "certprep-data.json")
     private val http = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -31,7 +35,53 @@ class CertRepository(private val context: Context) {
 
     companion object {
         const val GIST_FILE = "certprep-studio-data.json"
+        private const val LEGACY_PREFS_NAME = "certprep_sync_prefs"
+        private const val ENCRYPTED_PREFS_NAME = "certprep_sync_prefs_enc"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+
+        private fun createEncryptedPrefs(context: Context): SharedPreferences {
+            val masterKey = MasterKey.Builder(context)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            val encPrefs = EncryptedSharedPreferences.create(
+                context,
+                ENCRYPTED_PREFS_NAME,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            )
+
+            // One-time migration from legacy plaintext SharedPreferences -> EncryptedSharedPreferences
+            val legacy = context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
+            if (legacy.all.isNotEmpty()) {
+                val editor = encPrefs.edit()
+                if (!encPrefs.contains("token") && legacy.contains("token")) {
+                    editor.putString("token", legacy.getString("token", "") ?: "")
+                }
+                if (!encPrefs.contains("gistId") && legacy.contains("gistId")) {
+                    editor.putString("gistId", legacy.getString("gistId", "") ?: "")
+                }
+                if (!encPrefs.contains("username") && legacy.contains("username")) {
+                    editor.putString("username", legacy.getString("username", "") ?: "")
+                }
+                if (!encPrefs.contains("enabled") && legacy.contains("enabled")) {
+                    editor.putBoolean("enabled", legacy.getBoolean("enabled", false))
+                }
+                if (!encPrefs.contains("alarm0700") && legacy.contains("alarm0700")) {
+                    editor.putBoolean("alarm0700", legacy.getBoolean("alarm0700", true))
+                }
+                if (!encPrefs.contains("alarm1900") && legacy.contains("alarm1900")) {
+                    editor.putBoolean("alarm1900", legacy.getBoolean("alarm1900", true))
+                }
+                if (!encPrefs.contains("skipOffDays") && legacy.contains("skipOffDays")) {
+                    editor.putBoolean("skipOffDays", legacy.getBoolean("skipOffDays", true))
+                }
+                editor.apply()
+                legacy.edit().clear().apply()
+                context.deleteSharedPreferences(LEGACY_PREFS_NAME)
+            }
+            return encPrefs
+        }
     }
 
     fun loadLocal(): AppData {
@@ -165,7 +215,8 @@ class CertRepository(private val context: Context) {
         if (!isSyncEnabled()) return@withContext Pair("미연결", localData)
         val token = getToken()
         val gistId = getGistId()
-        val gistObj = JsonParser.parseString(ghReq("GET", "/gists/$gistId", token)).asJsonObject
+        val encodedGistId = Uri.encode(gistId)
+        val gistObj = JsonParser.parseString(ghReq("GET", "/gists/$encodedGistId", token)).asJsonObject
         val fileObj = gistObj.getAsJsonObject("files")?.getAsJsonObject(GIST_FILE)
         var remoteContent = fileObj?.get("content")?.asString ?: ""
         if (fileObj?.get("truncated")?.asBoolean == true) {
@@ -211,7 +262,8 @@ class CertRepository(private val context: Context) {
                 })
             })
         }
-        ghReq("PATCH", "/gists/$gistId", token, payload.toString())
+        val encodedGistId = Uri.encode(gistId)
+        ghReq("PATCH", "/gists/$encodedGistId", token, payload.toString())
     }
 
     private fun parseEpoch(iso: String?): Long = try {

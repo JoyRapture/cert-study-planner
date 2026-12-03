@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  const { escapeHtml, formatDateKorean, formatTargetDateTime, getCountdownParts, getTodayDateStr, icon } = global.CertUtils;
+  const { escapeHtml, safeUrl, formatDateKorean, formatTargetDateTime, getCountdownParts, getTodayDateStr, icon } = global.CertUtils;
 
   function findTodayOrNextDay(exam) {
     const todayStr = getTodayDateStr();
@@ -175,7 +175,7 @@
                 ${exam.udemyCourses
                   .map(
                     (c, idx) => `
-                      <a href="${escapeHtml(c.url)}" target="_blank" rel="noopener" class="udemy-course-chip">
+                      <a href="${safeUrl(c.url)}" target="_blank" rel="noopener noreferrer" class="udemy-course-chip">
                         <span>강의 ${idx + 1}:</span>
                         <span>${escapeHtml(c.title)}</span>
                         <span>↗</span>

@@ -24,13 +24,19 @@
             if (!Array.isArray(cad.udemyCourses) || cad.udemyCourses.length === 0) {
               cad.udemyCourses = freshCad.udemyCourses;
             }
-            if ((cad.cadPlanVersion || 1) < 2) {
-              cad.cadPlanVersion = 2;
+            if ((cad.cadPlanVersion || 1) < 3) {
+              cad.cadPlanVersion = 3;
+              cad.startDate = freshCad.startDate;
               cad.description = freshCad.description;
               cad.udemyCourses = freshCad.udemyCourses;
-              cad.practiceTests = freshCad.practiceTests;
+              if (!cad.practiceTests || cad.practiceTests.length < 11) {
+                cad.practiceTests = freshCad.practiceTests;
+              }
               cad.weekTitles = freshCad.weekTitles;
               cad.schedule = freshCad.schedule;
+              if (Array.isArray(cad.wrongNotes)) {
+                cad.wrongNotes = cad.wrongNotes.filter((n) => n.source !== '기본 필수 암기');
+              }
               saveState(parsed);
             }
           }
